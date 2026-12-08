@@ -23,10 +23,10 @@ function outlineToPath(outline: number[][]): Path2D {
   return path;
 }
 
-/** Build the outline of one stroke at canvas size S (in pixels). */
-export function strokePath(s: Stroke, S: number, complete: boolean): Path2D {
+/** The outline polygon of one stroke (before symmetry) at canvas size S, in pixels. */
+export function strokeOutline(s: Stroke, S: number, complete: boolean): number[][] {
   const pts = s.points.map(([x, y, p]) => [x * S, y * S, p]);
-  const outline = getStroke(pts, {
+  return getStroke(pts, {
     size: s.size * S,
     thinning: s.pressure ? 0.55 : 0,
     smoothing: 0.5,
@@ -34,7 +34,11 @@ export function strokePath(s: Stroke, S: number, complete: boolean): Path2D {
     simulatePressure: false,
     last: complete,
   });
-  return outlineToPath(outline);
+}
+
+/** Build the outline of one stroke at canvas size S (in pixels). */
+export function strokePath(s: Stroke, S: number, complete: boolean): Path2D {
+  return outlineToPath(strokeOutline(s, S, complete));
 }
 
 /**

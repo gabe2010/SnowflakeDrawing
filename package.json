@@ -9,9 +9,12 @@
     "preview": "vite preview --host"
   },
   "dependencies": {
-    "perfect-freehand": "^1.2.3"
+    "clipper2-ts": "^3.0.0",
+    "perfect-freehand": "^1.2.3",
+    "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/three": "^0.187.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2"
   }

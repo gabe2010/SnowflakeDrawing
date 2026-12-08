@@ -1,5 +1,6 @@
 import './style.css';
 import { History } from './history';
+import { saveFile, timestamp } from './download';
 import { hydrateIcons, spokes } from './icons';
 import { drawStroke, symmetricPoints } from './render';
 import type { Point, Settings, Stroke, Tool } from './types';
@@ -367,12 +368,6 @@ function setSizePx(px: number): void {
   scheduleSave();
 }
 
-function timestamp(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
-}
-
 async function downloadPng(): Promise<void> {
   if (active) return;
   const out = document.createElement('canvas');
@@ -385,29 +380,20 @@ async function downloadPng(): Promise<void> {
   ctx.drawImage(committed, 0, 0);
   const blob = await new Promise<Blob | null>((res) => out.toBlob(res, 'image/png'));
   out.width = out.height = 0; // release the memory straight away (matters on iPad)
-  if (!blob) return;
+  if (blob) await saveFile(blob, `snowflake-vibes-${timestamp()}.png`, true);
+}
 
-  const name = `snowflake-vibes-${timestamp()}.png`;
-  const file = new File([blob], name, { type: 'image/png' });
-
-  // On touch devices the share sheet is the friendliest way to get to Photos.
-  const touchDevice = matchMedia('(pointer: coarse)').matches;
-  if (touchDevice && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return;
-    } catch (err) {
-      if ((err as DOMException).name === 'AbortError') return;
-    }
+/** The 3D code (three.js) is only downloaded the first time someone opens it. */
+async function open3d(): Promise<void> {
+  if (active) return;
+  const btn = $<HTMLButtonElement>('#model3d');
+  btn.disabled = true;
+  try {
+    const { open3dModel } = await import('./model/viewer');
+    open3dModel(history.visible(), S);
+  } finally {
+    btn.disabled = false;
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 // ---------------------------------------------------------------------------
@@ -460,6 +446,7 @@ undoBtn.addEventListener('click', undo);
 redoBtn.addEventListener('click', redo);
 clearBtn.addEventListener('click', clearCanvas);
 $<HTMLButtonElement>('#download').addEventListener('click', () => void downloadPng());
+$<HTMLButtonElement>('#model3d').addEventListener('click', () => void open3d());
 
 document.querySelectorAll<HTMLButtonElement>('[data-tool]').forEach((b) =>
   b.addEventListener('click', () => setTool(b.dataset.tool as Tool)),
@@ -623,6 +610,7 @@ function syncUI(): void {
 // ---------------------------------------------------------------------------
 
 window.addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return;
   const t = e.target;
   if (t instanceof HTMLInputElement && t.type === 'number') return;
   const mod = e.metaKey || e.ctrlKey;

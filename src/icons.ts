@@ -5,6 +5,7 @@ const paths: Record<string, string> = {
   redo: 'M15 14l5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13',
   clear: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3',
   download: 'M12 4v11 M7 10l5 5 5-5 M5 20h14',
+  cube: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9',
 };
 
 export function icon(name: string): string {
