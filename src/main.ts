@@ -387,7 +387,7 @@ async function downloadPng(): Promise<void> {
   out.width = out.height = 0; // release the memory straight away (matters on iPad)
   if (!blob) return;
 
-  const name = `snowflake-${timestamp()}.png`;
+  const name = `snowflake-vibes-${timestamp()}.png`;
   const file = new File([blob], name, { type: 'image/png' });
 
   // On touch devices the share sheet is the friendliest way to get to Photos.

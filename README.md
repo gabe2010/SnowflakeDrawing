@@ -1,4 +1,4 @@
-# Snowflake
+# Snowflake Vibes
 
 A small drawing app for experimenting with symmetry by drawing snowflakes.
 
