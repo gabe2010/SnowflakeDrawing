@@ -2,6 +2,8 @@
 
 A small drawing app for experimenting with symmetry by drawing snowflakes.
 
+**▶ Play it here: [gabe2010.github.io/SnowflakeDrawing](https://gabe2010.github.io/SnowflakeDrawing/)**
+
 > **Made with AI:** every line of code in this project was written by AI
 > ([Claude Code](https://claude.com/claude-code))
 
