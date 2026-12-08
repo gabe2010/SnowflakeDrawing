@@ -3,8 +3,7 @@
 A small drawing app for experimenting with symmetry by drawing snowflakes.
 
 > **Made with AI:** every line of code in this project was written by AI
-> ([Claude Code](https://claude.com/claude-code)), directed by a human.
-> It's a vibe-coded side project.
+> ([Claude Code](https://claude.com/claude-code))
 
 - 2–9 arms of rotational symmetry, with optional mirroring
 - Round pen (pressure-sensitive with Apple Pencil / stylus) and eraser
@@ -13,6 +12,13 @@ A small drawing app for experimenting with symmetry by drawing snowflakes.
 - Undo / redo (Clear can be undone too), PNG export, autosave in the browser
 
 ## Running
+
+The finished app is a plain static website (HTML, CSS and JavaScript) and runs
+in any modern browser. It is hosted on GitHub Pages and rebuilt automatically on
+every push to `main` (see `.github/workflows/deploy.yml`), so you only need to
+install anything if you want to work on the code.
+
+### Developing locally
 
 Needs [Node.js](https://nodejs.org) 20 or newer.
 
