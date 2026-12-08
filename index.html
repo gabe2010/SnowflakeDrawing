@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1426" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Snowflake</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="brand-mark" id="brand-mark"></svg>
+        <span>Snowflake</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" id="undo" type="button" title="Undo (Ctrl/⌘ Z)">
+          <span data-icon="undo"></span><span class="label">Undo</span>
+        </button>
+        <button class="btn" id="redo" type="button" title="Redo (Shift Ctrl/⌘ Z)">
+          <span data-icon="redo"></span><span class="label">Redo</span>
+        </button>
+        <button class="btn" id="clear" type="button" title="Clear the canvas (you can undo this)">
+          <span data-icon="clear"></span><span class="label">Clear</span>
+        </button>
+        <button class="btn btn-primary" id="download" type="button" title="Download as PNG">
+          <span data-icon="download"></span><span class="label">Save PNG</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <aside class="panel" aria-label="Drawing tools">
+        <section>
+          <h2>Tool</h2>
+          <div class="segmented" role="group" aria-label="Tool">
+            <button class="btn" type="button" data-tool="pen" title="Pen (P)">
+              <span data-icon="pen"></span><span>Pen</span>
+            </button>
+            <button class="btn" type="button" data-tool="eraser" title="Eraser (E)">
+              <span data-icon="eraser"></span><span>Eraser</span>
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h2><label for="size">Size</label> <output id="size-value"></output></h2>
+          <div class="size-row">
+            <input id="size" type="range" min="0" max="1000" step="1" />
+            <div class="size-preview" aria-hidden="true"><span id="size-dot"></span></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Colour</h2>
+          <div class="swatches" id="ink-swatches" role="group" aria-label="Pen colour"></div>
+        </section>
+
+        <section>
+          <h2>Symmetry</h2>
+          <div class="folds" id="folds" role="group" aria-label="Number of arms"></div>
+          <div class="switches">
+            <button class="switch" type="button" role="switch" id="mirror" title="Mirror (M)">
+              <span class="track"><span class="thumb"></span></span>Mirror
+            </button>
+            <button class="switch" type="button" role="switch" id="guides" title="Guides (G)">
+              <span class="track"><span class="thumb"></span></span>Guides
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h2>Canvas</h2>
+          <div class="canvas-size">
+            <label for="canvas-size">Size</label>
+            <input id="canvas-size" type="number" min="128" max="4096" step="1" inputmode="numeric" />
+            <span class="unit">px</span>
+          </div>
+          <div class="presets" id="size-presets" role="group" aria-label="Canvas size presets"></div>
+          <span class="sublabel" id="bg-label">Background</span>
+          <div class="swatches bg" id="bg-swatches" role="group" aria-labelledby="bg-label"></div>
+        </section>
+      </aside>
+
+      <div class="stage">
+        <div class="paper" id="paper">
+          <canvas id="draw"></canvas>
+          <canvas id="overlay" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
