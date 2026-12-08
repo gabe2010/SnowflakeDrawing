@@ -2,6 +2,10 @@
 
 A small drawing app for experimenting with symmetry by drawing snowflakes.
 
+> **Made with AI:** every line of code in this project was written by AI
+> ([Claude Code](https://claude.com/claude-code)), directed by a human.
+> It's a vibe-coded side project.
+
 - 2–9 arms of rotational symmetry, with optional mirroring
 - Round pen (pressure-sensitive with Apple Pencil / stylus) and eraser
 - Square canvas of any size from 128 to 4096 px; the drawing is stored as
