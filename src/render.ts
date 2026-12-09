@@ -23,12 +23,26 @@ function outlineToPath(outline: number[][]): Path2D {
   return path;
 }
 
+/** How much stylus pressure narrows or widens the pen (perfect-freehand "thinning"). */
+export const PRESSURE_THINNING = 0.55;
+
+/**
+ * The narrowest the stroke gets, as a fraction of canvas width. perfect-freehand
+ * draws width = size * (1 - 2 * thinning * (0.5 - pressure)), so width equals
+ * `size` at pressure 0.5.
+ */
+export function minStrokeWidth(s: Stroke): number {
+  if (!s.pressure) return s.size;
+  const pMin = s.points.reduce((m, p) => Math.min(m, p[2]), 1);
+  return s.size * (1 - 2 * PRESSURE_THINNING * (0.5 - pMin));
+}
+
 /** The outline polygon of one stroke (before symmetry) at canvas size S, in pixels. */
 export function strokeOutline(s: Stroke, S: number, complete: boolean): number[][] {
   const pts = s.points.map(([x, y, p]) => [x * S, y * S, p]);
   return getStroke(pts, {
     size: s.size * S,
-    thinning: s.pressure ? 0.55 : 0,
+    thinning: s.pressure ? PRESSURE_THINNING : 0,
     smoothing: 0.5,
     streamline: 0.35,
     simulatePressure: false,

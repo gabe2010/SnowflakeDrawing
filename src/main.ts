@@ -1,6 +1,7 @@
 import './style.css';
 import { History } from './history';
-import { saveFile, timestamp } from './download';
+import { saveFile } from './download';
+import { askName } from './name';
 import { hydrateIcons, spokes } from './icons';
 import { drawStroke, symmetricPoints } from './render';
 import type { Point, Settings, Stroke, Tool } from './types';
@@ -370,6 +371,8 @@ function setSizePx(px: number): void {
 
 async function downloadPng(): Promise<void> {
   if (active) return;
+  const name = await askName('a picture (.png)');
+  if (!name) return;
   const out = document.createElement('canvas');
   out.width = out.height = S;
   const ctx = out.getContext('2d')!;
@@ -380,7 +383,7 @@ async function downloadPng(): Promise<void> {
   ctx.drawImage(committed, 0, 0);
   const blob = await new Promise<Blob | null>((res) => out.toBlob(res, 'image/png'));
   out.width = out.height = 0; // release the memory straight away (matters on iPad)
-  if (blob) await saveFile(blob, `snowflake-vibes-${timestamp()}.png`, true);
+  if (blob) await saveFile(blob, `${name}.png`, true);
 }
 
 /** The 3D code (three.js) is only downloaded the first time someone opens it. */

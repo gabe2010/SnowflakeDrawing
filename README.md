@@ -12,9 +12,11 @@ A small drawing app for experimenting with symmetry by drawing snowflakes.
 - Square canvas of any size from 128 to 4096 px; the drawing is stored as
   vector strokes, so changing size re-renders it sharply
 - Undo / redo (Clear can be undone too), PNG export, autosave in the browser
-- **3D print**: turns the snowflake into an STL (50 mm wide, 2.5 mm thick, with a
-  hanging ring at the top) for earrings or tree decorations, with a 3D preview.
-  Only the largest connected piece is kept.
+- **3D print**: turns the snowflake into an STL (50 mm across, 2.5 mm thick, with an
+  8 mm hanging ring centred at the top) for earrings or tree decorations, with a
+  3D preview. Only the largest connected piece is kept, and lines thinner than
+  1 mm are widened to 1 mm so they print strongly.
+- Asks you to name your snowflake when saving; the name becomes the file name
 
 ## Running
 
@@ -50,6 +52,7 @@ npm run build    # production build into dist/
 - `src/render.ts`: stroke outlines (perfect-freehand) and the symmetry transforms
 - `src/history.ts`: undo/redo
 - `src/types.ts`: data model
+- `src/name.ts`: "Name your snowflake" dialog used when saving
 - `src/model/geometry.ts`: strokes → 2D printable outline (clipper2-ts), ring placement
 - `src/model/mesh.ts`: outline → extruded triangle mesh
 - `src/model/viewer.ts`: 3D preview dialog (three.js) and STL download

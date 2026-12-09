@@ -10,6 +10,7 @@ import {
   ellipse,
   getBoundsPaths,
   inflatePaths,
+  intersect,
   reversePaths,
   simplifyPaths,
   union,
@@ -17,7 +18,7 @@ import {
   type PolyPath64,
   type Paths64,
 } from 'clipper2-ts';
-import { strokeOutline } from '../render';
+import { PRESSURE_THINNING, minStrokeWidth, strokeOutline } from '../render';
 import type { Stroke } from '../types';
 
 /** Physical dimensions of the printed piece, in millimetres. */
@@ -25,7 +26,9 @@ export const PRINT = {
   /** The snowflake is scaled so its widest dimension is this size. */
   sizeMm: 50,
   depthMm: 2.5,
-  ring: { outerDiameterMm: 5, innerDiameterMm: 3, depthMm: 2.5 },
+  /** Pen lines thinner than this are widened when exporting, so they print strongly. */
+  minLineMm: 1,
+  ring: { outerDiameterMm: 8, innerDiameterMm: 4, depthMm: 2.5 },
 };
 
 /** Integer units across the canvas while combining strokes. */
@@ -46,8 +49,8 @@ export interface PrintModel {
   heightMm: number;
   /** Loose bits that were dropped because they don't touch the main piece. */
   removedPieces: number;
-  /** Narrowest pen line in the result, roughly, in mm. */
-  thinnestLineMm: number;
+  /** How many pen strokes were widened to PRINT.minLineMm. */
+  thickenedStrokes: number;
 }
 
 const toPath = (pts: number[][], scale: number): Path64 =>
@@ -77,12 +80,11 @@ function symmetricCopies(base: Paths64, folds: number, mirror: boolean): Paths64
 }
 
 /** Combine all strokes, in drawing order, into one set of polygons (canvas units, y down). */
-function combineStrokes(strokes: Stroke[], canvasSize: number): { shape: Paths64; thinnest: number } {
+function combineStrokes(strokes: Stroke[], canvasSize: number): Paths64 {
   const scale = CANVAS_UNITS / canvasSize;
   const epsilon = CANVAS_UNITS * 0.0002;
   let shape: Paths64 = [];
   let pending: Paths64 = [];
-  let thinnest = Infinity;
 
   const flush = () => {
     if (pending.length) shape = union(shape, pending, FillRule.NonZero);
@@ -97,14 +99,27 @@ function combineStrokes(strokes: Stroke[], canvasSize: number): { shape: Paths64
     const copies = symmetricCopies(base, s.folds, s.mirror);
     if (s.tool === 'pen') {
       pending.push(...copies);
-      thinnest = Math.min(thinnest, s.pressure ? s.size * 0.5 : s.size);
     } else {
       flush();
       shape = difference(shape, copies, FillRule.NonZero);
     }
   }
   flush();
-  return { shape, thinnest: thinnest * CANVAS_UNITS };
+  return shape;
+}
+
+/**
+ * A copy of a pen stroke whose narrowest point is at least `minWidth`
+ * (a fraction of canvas width), or the stroke itself if it already is.
+ * Pressure strokes keep their shape: only the thin parts are lifted.
+ */
+function thicken(s: Stroke, minWidth: number): Stroke {
+  if (s.tool !== 'pen' || minStrokeWidth(s) >= minWidth) return s;
+  const size = Math.max(s.size, minWidth);
+  if (!s.pressure) return { ...s, size };
+  // Lowest pressure that still gives minWidth: size * (1 - 2T(0.5 - p)) >= minWidth.
+  const pFloor = 0.5 - (1 - minWidth / size) / (2 * PRESSURE_THINNING);
+  return { ...s, size, points: s.points.map(([x, y, p]) => [x, y, Math.max(p, pFloor)]) };
 }
 
 /** Split paths into connected pieces and return the biggest, plus how many others there were. */
@@ -165,35 +180,78 @@ const pieceToPaths = (p: Piece): Paths64 => [p.outer, ...p.holes];
 
 /**
  * Turn the drawing into a printable outline: the largest connected piece,
- * scaled to PRINT.sizeMm, with a hanging ring attached at the top.
- * Returns null if there is nothing to print.
+ * scaled to PRINT.sizeMm, with pen lines at least PRINT.minLineMm wide and a
+ * hanging ring centred above it. Returns null if there is nothing to print.
  */
 export function buildPrintModel(strokes: Stroke[], canvasSize: number): PrintModel | null {
-  const { shape, thinnest } = combineStrokes(strokes, canvasSize);
-  if (shape.length === 0) return null;
+  // The scale depends on the size of the main piece, and widening thin lines
+  // changes that size a little, so: measure, widen (with a small margin), measure again.
+  const measure = (list: Stroke[]) => {
+    const shape = combineStrokes(list, canvasSize);
+    if (shape.length === 0) return null;
+    const result = largestPiece(shape);
+    if (!result.piece) return null;
+    const b = getBoundsPaths([result.piece.outer]);
+    const maxDim = Math.max(b.right - b.left, b.bottom - b.top);
+    /** Micrometres per canvas unit. */
+    const k = (PRINT.sizeMm * UM_PER_MM) / maxDim;
+    return { ...result, piece: result.piece, b, k };
+  };
 
-  const first = largestPiece(shape);
-  if (!first.piece) return null;
+  let m = measure(strokes);
+  if (!m) return null;
+  const minWidth = (PRINT.minLineMm * 1.03 * UM_PER_MM) / m.k / CANVAS_UNITS;
+  const widened = strokes.map((s) => thicken(s, minWidth));
+  const thickenedStrokes = widened.filter((s, i) => s !== strokes[i]).length;
+  if (thickenedStrokes > 0) {
+    m = measure(widened);
+    if (!m) return null;
+  }
 
-  // Scale the main piece to size, centre it, and flip y so +y is up.
-  const b = getBoundsPaths([first.piece.outer]);
-  const maxDim = Math.max(b.right - b.left, b.bottom - b.top);
-  const k = (PRINT.sizeMm * UM_PER_MM) / maxDim;
+  // Centre the main piece and flip y so +y is up, in micrometres.
+  const { b, k } = m;
   const cx = (b.left + b.right) / 2;
   const cy = (b.top + b.bottom) / 2;
   const toMicrons = (paths: Paths64): Paths64 =>
     paths.map((path) =>
       path.map((p) => ({ x: Math.round((p.x - cx) * k), y: Math.round(-(p.y - cy) * k) })),
     );
-  const flakePaths = simplifyPaths(toMicrons(pieceToPaths(first.piece)), 8);
+  const flakePaths = simplifyPaths(toMicrons(pieceToPaths(m.piece)), 8);
 
-  // Ring: its hole sits just above the topmost point, so the ring's lower wall
-  // overlaps the tip of the top arm and joins it to the flake.
-  let top = flakePaths[0][0];
-  for (const p of flakePaths[0]) if (p.y > top.y) top = p;
+  // Ring: centred on the snowflake's centre (the centre of its symmetry), with
+  // its hole just above the highest part of the snowflake in that column, so
+  // the ring's lower wall overlaps the snowflake and joins onto it.
   const rOuter = (PRINT.ring.outerDiameterMm / 2) * UM_PER_MM;
   const rInner = (PRINT.ring.innerDiameterMm / 2) * UM_PER_MM;
-  const centre = { x: top.x, y: top.y + rInner };
+  const flakeBounds = getBoundsPaths(flakePaths);
+  /** Highest point of the snowflake within the ring's width around x, or null if none. */
+  const topOfColumn = (x: number): number | null => {
+    const column = [
+      { x: x - rInner, y: flakeBounds.top - 1 },
+      { x: x + rInner, y: flakeBounds.top - 1 },
+      { x: x + rInner, y: flakeBounds.bottom + 1 },
+      { x: x - rInner, y: flakeBounds.bottom + 1 },
+    ];
+    const inColumn = intersect(flakePaths, [column], FillRule.NonZero);
+    // getBounds' "bottom" is the largest y, which is the top now that y is up.
+    return inColumn.length ? getBoundsPaths(inColumn).bottom : null;
+  };
+  // Prefer the centre of symmetry; if the main piece doesn't reach it (say only
+  // one arm survived), use the piece's own middle, then its topmost point.
+  let highest = flakePaths[0][0];
+  for (const p of flakePaths[0]) if (p.y > highest.y) highest = p;
+  const candidates = [Math.round((CANVAS_UNITS / 2 - cx) * k), 0, highest.x];
+  let ringX = highest.x;
+  let topY = highest.y;
+  for (const x of candidates) {
+    const t = topOfColumn(x);
+    if (t !== null) {
+      ringX = x;
+      topY = t;
+      break;
+    }
+  }
+  const centre = { x: ringX, y: topY + rInner };
   const outerCircle = ellipse(centre, rOuter, rOuter, 96);
   const innerCircle = ellipse(centre, rInner, rInner, 96);
 
@@ -210,7 +268,7 @@ export function buildPrintModel(strokes: Stroke[], canvasSize: number): PrintMod
     ring: ringResult.piece,
     widthMm: (all.right - all.left) / UM_PER_MM,
     heightMm: (all.bottom - all.top) / UM_PER_MM,
-    removedPieces: first.others + flakeResult.others,
-    thinnestLineMm: (thinnest * k) / UM_PER_MM,
+    removedPieces: m.others + flakeResult.others,
+    thickenedStrokes,
   };
 }

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
-import { saveFile, timestamp } from '../download';
+import { saveFile } from '../download';
+import { askName } from '../name';
 import type { Stroke } from '../types';
 import { PRINT, buildPrintModel } from './geometry';
 import { pieceGeometry } from './mesh';
@@ -60,7 +61,7 @@ export function open3dModel(strokes: Stroke[], canvasSize: number): void {
 
   info.textContent =
     `${fmt(model.widthMm)} wide × ${fmt(model.heightMm)} tall × ${fmt(PRINT.depthMm)} thick, ` +
-    `with a ${fmt(PRINT.ring.outerDiameterMm)} hanging ring.`;
+    `plus a hanging ring (${fmt(PRINT.ring.outerDiameterMm)} across) at the top.`;
   const addNote = (text: string) => {
     const li = document.createElement('li');
     li.textContent = text;
@@ -71,9 +72,9 @@ export function open3dModel(strokes: Stroke[], canvasSize: number): void {
       `${model.removedPieces} loose ${model.removedPieces === 1 ? 'piece doesn’t' : 'pieces don’t'} touch the main snowflake, so ${model.removedPieces === 1 ? 'it was' : 'they were'} left out.`,
     );
   }
-  if (model.thinnestLineMm < 0.8) {
+  if (model.thickenedStrokes > 0) {
     addNote(
-      `Some lines are only about ${model.thinnestLineMm.toFixed(1)} mm wide and may be fragile when printed. A bigger pen makes it stronger.`,
+      `Lines thinner than ${fmt(PRINT.minLineMm)} were made ${fmt(PRINT.minLineMm)} wide so they print strongly (your drawing is unchanged).`,
     );
   }
 
@@ -132,10 +133,12 @@ export function open3dModel(strokes: Stroke[], canvasSize: number): void {
   ro.observe(viewerEl);
   resize();
 
-  downloadBtn.onclick = () => {
+  downloadBtn.onclick = async () => {
+    const name = await askName('a 3D model (.stl)');
+    if (!name) return;
     const data = new STLExporter().parse(group, { binary: true }) as DataView;
     const blob = new Blob([data.buffer as ArrayBuffer], { type: 'model/stl' });
-    void saveFile(blob, `snowflake-vibes-${timestamp()}.stl`);
+    await saveFile(blob, `${name}.stl`);
   };
 
   dlg.onclose = () => {
