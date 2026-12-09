@@ -13,7 +13,7 @@ A small drawing app for experimenting with symmetry by drawing snowflakes.
   vector strokes, so changing size re-renders it sharply
 - Undo / redo (Clear can be undone too), PNG export, autosave in the browser
 - **3D print**: turns the snowflake into an STL (50 mm across, 2.5 mm thick, with an
-  8 mm hanging ring centred at the top) for earrings or tree decorations, with a
+  8 mm hanging ring (5.5 mm hole) centred at the top) for earrings or tree decorations, with a
   3D preview. Only the largest connected piece is kept, and lines thinner than
   1 mm are widened to 1 mm so they print strongly.
 - Asks you to name your snowflake when saving; the name becomes the file name

@@ -28,7 +28,7 @@ export const PRINT = {
   depthMm: 2.5,
   /** Pen lines thinner than this are widened when exporting, so they print strongly. */
   minLineMm: 1,
-  ring: { outerDiameterMm: 8, innerDiameterMm: 4, depthMm: 2.5 },
+  ring: { outerDiameterMm: 8, innerDiameterMm: 5.5, depthMm: 2.5 },
 };
 
 /** Integer units across the canvas while combining strokes. */
